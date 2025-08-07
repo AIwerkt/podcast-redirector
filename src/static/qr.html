@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Podcast Redirector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            opacity: 0.95;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-bottom: 2rem;
+        }
+
+        .progress-container {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 3px;
+            animation: progress 1.5s ease-in-out infinite;
+        }
+
+        .loading-text {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .loading-dots {
+            display: inline-block;
+            animation: dots 1s ease-in-out infinite;
+        }
+
+        .status {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-top: 1rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        @keyframes dots {
+            0%, 20% { opacity: 0; }
+            50% { opacity: 1; }
+            80%, 100% { opacity: 0; }
+        }
+
+        .error {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.5);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .error-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .error-message {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+            }
+            
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🎧</div>
+        <h1 class="title">Podcast Redirector</h1>
+        <p class="subtitle">Detecting your language and finding the perfect podcast...</p>
+        
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+            <div class="loading-text">
+                Redirecting<span class="loading-dots">...</span>
+            </div>
+        </div>
+        
+        <div class="status" id="status">
+            Analyzing your device language preferences
+        </div>
+        
+        <div class="error" id="error" style="display: none;">
+            <div class="error-title">Redirect Failed</div>
+            <div class="error-message" id="error-message">
+                Unable to detect language or find matching podcast.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced language detection with comprehensive fallback
+        function detectLanguage() {
+            const languages = [];
+            
+            // Primary language detection methods
+            if (navigator.language) languages.push(navigator.language);
+            if (navigator.userLanguage) languages.push(navigator.userLanguage);
+            if (navigator.browserLanguage) languages.push(navigator.browserLanguage);
+            if (navigator.systemLanguage) languages.push(navigator.systemLanguage);
+            
+            // Additional language sources
+            if (navigator.languages && navigator.languages.length > 0) {
+                languages.push(...navigator.languages);
+            }
+            
+            // Remove duplicates and return first valid language
+            const uniqueLanguages = [...new Set(languages)];
+            return uniqueLanguages.length > 0 ? uniqueLanguages[0] : 'en';
+        }
+
+        // Update status messages
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+        }
+
+        // Show error message
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error').style.display = 'block';
+        }
+
+        // Main redirect function with enhanced error handling
+        async function redirectToPodcast() {
+            try {
+                // Detect language
+                const detectedLanguage = detectLanguage();
+                console.log('🌍 Detected language:', detectedLanguage);
+                updateStatus(`Detected language: ${detectedLanguage}`);
+                
+                // Wait a moment for visual feedback
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                updateStatus('Finding your podcast...');
+                
+                // Make API request with enhanced error handling
+                const response = await fetch(`/api/redirect/${detectedLanguage}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                if (!data.podcast_link) {
+                    throw new Error('No podcast link received from server');
+                }
+                
+                // Log successful detection
+                console.log('✅ Redirect data:', data);
+                
+                if (data.fallback_used) {
+                    console.log('🔄 Fallback used:', data.fallback_used);
+                    updateStatus(`Using fallback: ${data.language_used}`);
+                } else {
+                    updateStatus(`Perfect match: ${data.language_used}`);
+                }
+                
+                // Short delay before redirect (1 second maximum)
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Redirect to podcast
+                console.log('🎯 Redirecting to:', data.podcast_link);
+                window.location.href = data.podcast_link;
+                
+            } catch (error) {
+                console.error('❌ Redirect error:', error);
+                showError(`Error: ${error.message}`);
+                updateStatus('Redirect failed - please try again');
+            }
+        }
+
+        // Start the redirect process when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 QR Code page loaded, starting redirect...');
+            redirectToPodcast();
+        });
+    </script>
+</body>
+</html>
+
